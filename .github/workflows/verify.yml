@@ -9,8 +9,8 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 20
     steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-java@v4
+      - uses: actions/checkout@v7
+      - uses: actions/setup-java@v6
         with:
           distribution: temurin
           java-version: '21'
@@ -30,7 +30,7 @@ jobs:
           cd dist
           sha256sum app.jar > app.jar.sha256
           printf '%s\n' "$GITHUB_SHA" > COMMIT
-      - uses: actions/upload-artifact@v4
+      - uses: actions/upload-artifact@v7
         with:
           name: teza-backend-${{ github.sha }}
           path: dist/

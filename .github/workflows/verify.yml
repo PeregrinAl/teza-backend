@@ -62,3 +62,22 @@ jobs:
           path: image-bundle/
           if-no-files-found: error
           retention-days: 7
+
+  publish:
+    needs: verify
+    if: github.event_name == 'push' && github.ref == 'refs/heads/codex/sdd-onboarding'
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+      actions: read
+    env:
+      GH_TOKEN: ${{ github.token }}
+    steps:
+      - name: Download the verified image artifact
+        run: gh run download "$GITHUB_RUN_ID" --repo "$GITHUB_REPOSITORY" --name "teza-backend-image-${GITHUB_SHA}" --dir image-bundle
+      - name: Publish a deployment prerelease
+        run: |
+          cd image-bundle && sha256sum --check image.tar.gz.sha256 && cd ..
+          gh release create "deploy-${GITHUB_SHA}" image-bundle/COMMIT image-bundle/image.tar.gz image-bundle/image.tar.gz.sha256 \
+            --repo "$GITHUB_REPOSITORY" --target "$GITHUB_SHA" --prerelease \
+            --title "Deployment ${GITHUB_SHA}" --notes "Verified by GitHub Actions run ${GITHUB_RUN_ID}. Deployment bundle; not a stable product release."

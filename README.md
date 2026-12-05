@@ -3,6 +3,19 @@
 Backend публичной базы аргументов teza: Java 21, Spring Boot, PostgreSQL.
 Текущий API поддерживает вход редактора, создание, просмотр и изменение вопросов.
 
+## Удалённый запуск без Docker
+
+Backend можно запускать на отдельном ноутбуке с Manjaro: JRE 21,
+PostgreSQL и служба systemd. Сборку и интеграционные тесты выполняет GitHub
+Actions; основной компьютер открывает приложение через SSH-туннель.
+Docker на обоих компьютерах для такого запуска не нужен.
+[Инструкция](https://github.com/PeregrinAl/teza/blob/codex/sdd-onboarding/docs/REMOTE-DEVELOPMENT.md).
+
+После успешной проверки CI сохраняет `app.jar`, SHA-256 и commit SHA
+в артефакт на 7 дней. Перед установкой должны пройти обе проверки CI
+с PostgreSQL 16 и 18. Шаблоны службы, окружения и установщик — в `deploy/native`.
+Это подготовка стенда; сам факт наличия файлов не подтверждает удалённый запуск.
+
 ## Запуск через Docker
 
 Нужен Docker с Compose v2: Docker Desktop на Windows/macOS или Docker Engine

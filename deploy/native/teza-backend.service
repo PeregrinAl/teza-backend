@@ -1,0 +1,28 @@
+[Unit]
+Description=teza backend
+After=network.target postgresql.service
+Requires=postgresql.service
+StartLimitIntervalSec=300
+StartLimitBurst=5
+
+[Service]
+Type=simple
+User=teza
+Group=teza
+WorkingDirectory=/opt/teza/backend
+EnvironmentFile=/etc/teza/backend.env
+ExecStart=/usr/lib/jvm/java-21-openjdk/bin/java -Xms64m -Xmx512m -XX:MaxMetaspaceSize=256m -XX:+ExitOnOutOfMemoryError -jar /opt/teza/backend/app.jar
+Restart=on-failure
+RestartSec=10
+TimeoutStopSec=45
+SuccessExitStatus=143
+UMask=0077
+NoNewPrivileges=true
+PrivateTmp=true
+ProtectSystem=strict
+ProtectHome=true
+MemoryHigh=1G
+MemoryMax=1536M
+
+[Install]
+WantedBy=multi-user.target

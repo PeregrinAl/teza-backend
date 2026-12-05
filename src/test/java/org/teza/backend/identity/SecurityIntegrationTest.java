@@ -26,7 +26,8 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 class SecurityIntegrationTest {
     @Container
     @ServiceConnection
-    static PostgreSQLContainer<?> database = new PostgreSQLContainer<>("postgres:16-alpine");
+    static PostgreSQLContainer<?> database = new PostgreSQLContainer<>(
+            System.getProperty("teza.test.postgres-image", "postgres:16-alpine"));
 
     @Autowired MockMvc mvc;
     @Autowired ObjectMapper mapper;

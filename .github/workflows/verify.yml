@@ -7,6 +7,7 @@ permissions:
 jobs:
   verify:
     runs-on: ubuntu-latest
+    timeout-minutes: 20
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-java@v4
@@ -14,4 +15,24 @@ jobs:
           distribution: temurin
           java-version: '21'
           cache: maven
-      - run: ./mvnw -B verify
+      - name: Check native deployment helpers
+        run: |
+          bash -n deploy/native/install.sh
+          python3 -m unittest discover -s deploy/native -p 'test_*.py'
+      - name: Verify with PostgreSQL 16
+        run: ./mvnw -B -ntp -Dteza.test.postgres-image=postgres:16-alpine verify
+      - name: Verify with PostgreSQL 18
+        run: ./mvnw -B -ntp -Dteza.test.postgres-image=postgres:18-alpine verify
+      - name: Prepare verified application
+        run: |
+          mkdir -p dist
+          install -m 644 target/teza-backend-*.jar dist/app.jar
+          cd dist
+          sha256sum app.jar > app.jar.sha256
+          printf '%s\n' "$GITHUB_SHA" > COMMIT
+      - uses: actions/upload-artifact@v4
+        with:
+          name: teza-backend-${{ github.sha }}
+          path: dist/
+          if-no-files-found: error
+          retention-days: 7

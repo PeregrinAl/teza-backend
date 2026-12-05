@@ -39,7 +39,8 @@ import org.testcontainers.junit.jupiter.Testcontainers;
 class QuestionApiTest {
     @Container
     @ServiceConnection
-    static final PostgreSQLContainer<?> POSTGRES = new PostgreSQLContainer<>("postgres:16-alpine");
+    static final PostgreSQLContainer<?> POSTGRES = new PostgreSQLContainer<>(
+            System.getProperty("teza.test.postgres-image", "postgres:16-alpine"));
 
     @Autowired
     MockMvc mvc;

@@ -26,7 +26,10 @@ fi
 
 [[ $(id -u) -eq 0 ]] || fail "Installation requires sudo on the Linux server"
 java=/usr/lib/jvm/java-21-openjdk/bin/java
-[[ -x $java ]] || fail "Install the Manjaro Java 21 headless runtime first"
+if [[ ! -x $java && -x /usr/lib/jvm/java-21-openjdk-amd64/bin/java ]]; then
+  java=/usr/lib/jvm/java-21-openjdk-amd64/bin/java
+fi
+[[ -x $java ]] || fail "Install the Java 21 headless runtime (Manjaro or Ubuntu amd64) first"
 "$java" -version 2>&1 | grep -Eq 'version "21[.]' || fail "Java 21 is required"
 systemctl is-active --quiet postgresql.service || fail "Prepare and start PostgreSQL first"
 command -v curl > /dev/null || fail "Install curl first"
@@ -49,7 +52,11 @@ if ! getent passwd teza > /dev/null; then
   useradd --system --user-group --home-dir /nonexistent --shell /usr/bin/nologin teza
 fi
 install -m 644 "$bundle/app.jar" /opt/teza/backend/app.jar.next
-install -m 644 "$templates/teza-backend.service" /etc/systemd/system/teza-backend.service
+unit=$(mktemp)
+trap 'rm -f -- "$unit"' EXIT
+sed "s|/usr/lib/jvm/java-21-openjdk/bin/java|$java|" \
+  "$templates/teza-backend.service" > "$unit"
+install -m 644 "$unit" /etc/systemd/system/teza-backend.service
 systemctl daemon-reload
 systemctl stop teza-backend.service
 if [[ -f /opt/teza/backend/app.jar ]]; then

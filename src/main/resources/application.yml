@@ -45,4 +45,4 @@ teza:
     username: ${EDITOR_USERNAME:editor}
     password: ${EDITOR_PASSWORD}
 springdoc:
-  show-login-endpoint: true
+  show-login-endpoint: false

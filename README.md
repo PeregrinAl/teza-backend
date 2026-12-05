@@ -18,6 +18,12 @@ Docker на обоих компьютерах для такого запуска
 
 ## Запуск через Docker
 
+Для публичного VPS совместная конфигурация web/backend/PostgreSQL18 и HTTPS
+находится в [teza/deploy/vps](https://github.com/PeregrinAl/teza/tree/codex/sdd-onboarding/deploy/vps).
+После тестов CI сохраняет готовый образ `teza-backend-image-<commit>`
+с commit SHA и контрольной суммой; сборка приложения на VPS не требуется.
+Следующие команды предназначены для локального запуска backend.
+
 Нужен Docker с Compose v2: Docker Desktop на Windows/macOS или Docker Engine
 с Compose на Linux. Команды выполняются в каталоге `teza-backend`.
 

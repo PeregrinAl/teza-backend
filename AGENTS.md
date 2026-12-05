@@ -5,6 +5,11 @@
   Операционные заметки агентам хранить здесь, а не в README.
 - Общие требования — в `../teza/docs/SPECIFICATION.md`, `ARCHITECTURE.md`
   и `RESEARCH-DATA.md`. Последующие уточнения пользователя имеют приоритет.
+- Работать по SDD: требования и критерии → план → реализация → проверки.
+  Общий порядок — в `../teza/docs/DEVELOPMENT.md`. Будущая конфигурация
+  LLM описана в `../teza/docs/LLM-CONFIGURATION.md`; пока адаптера нет.
+- Формат коммита — `type: description`: `feat`, `fix`, `docs`, `chore`,
+  `test`, `refactor`, `build`, `ci`, `perf`, `style`, `revert` по смыслу.
 - Java 21, Spring Boot, PostgreSQL/Flyway, Maven wrapper. Модули — пакеты
   предметных областей внутри одного приложения, а не отдельные микросервисы.
 - Следовать KISS, DRY, SOLID и YAGNI. Не создавать пустые модули, универсальные
@@ -40,3 +45,14 @@
 - Проверено на Linux: `verify` (25 тестов), Compose build/up/down/up,
   HTTP-вход/CSRF/CRUD и сохранность данных, запуск через Maven с `.env`.
   Команды PowerShell и macOS документированы, нативно здесь не выполнялись.
+
+## Локальная проверка, macOS, 2026-12-05
+
+- Предыдущий раздел описывает историческую облачную среду, не этот checkout.
+- Системная Java — 17; установлен JDK 21 в `/opt/homebrew/opt/openjdk@21`.
+  С явным `JAVA_HOME` wrapper скомпилировал main и test исходники.
+- `verify` завершился ошибками инициализации обоих тестовых классов:
+  Testcontainers не нашёл работающий Docker daemon. Интеграционные сценарии
+  не проверены; Linux и Windows в этой задаче не запускались.
+- `docker compose --env-file .env.example config --quiet` и `git diff --check`
+  прошли. Привязки будущих `LLM_*` в приложении и Compose пока нет.

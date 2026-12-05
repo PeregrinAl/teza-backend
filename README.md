@@ -140,4 +140,17 @@ Swagger UI. Выполните `GET /api/v1/auth/csrf`, скопируйте з�
 ./mvnw verify
 ```
 
+## SDD и LLM API
+
+Разработка следует [порядку SDD](https://github.com/PeregrinAl/teza/blob/main/docs/DEVELOPMENT.md):
+спецификация и критерии приёмки → план → реализация → проверки.
+Коммиты оформляются как `type: description`, например `feat: add analysis jobs`.
+
+LLM-интеграция и демонстрационный mock пока не реализованы. В `.env.example`
+есть закомментированный проект настроек провайдера, URL API, модели, ключа
+и лимитов. Эти переменные пока не читаются приложением и не передаются Compose;
+их заполнение не включает AI. [Контракт LLM](https://github.com/PeregrinAl/teza/blob/main/docs/LLM-CONFIGURATION.md)
+описывает будущую привязку и критерии проверки. Провайдер и модель выбираются
+перед реализацией адаптера; настоящий ключ не добавляется в Git.
+
 Спецификация и архитектура: [teza](https://github.com/PeregrinAl/teza).

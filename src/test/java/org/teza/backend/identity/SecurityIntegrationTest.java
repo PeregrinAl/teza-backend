@@ -2,6 +2,9 @@ package org.teza.backend.identity;
 
 import com.fasterxml.jackson.databind.JsonNode;
 import com.fasterxml.jackson.databind.ObjectMapper;
+import com.fasterxml.jackson.databind.node.ObjectNode;
+import java.nio.file.Files;
+import java.nio.file.Path;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.autoconfigure.web.servlet.AutoConfigureMockMvc;
@@ -108,5 +111,20 @@ class SecurityIntegrationTest {
     @WithMockUser(roles = "READER")
     void nonEditorCannotReadWorkspace() throws Exception {
         mvc.perform(get("/api/v1/questions")).andExpect(status().isForbidden());
+    }
+
+    @Test
+    @WithMockUser(username = "editor", roles = "EDITOR")
+    void exportOpenApiContractForClients() throws Exception {
+        var result = mvc.perform(get("/v3/api-docs"))
+                .andExpect(status().isOk()).andReturn();
+        ObjectNode contract = (ObjectNode) mapper.readTree(result.getResponse().getContentAsByteArray());
+        // Environment-specific origins are not part of the client contract.
+        contract.remove("servers");
+        org.junit.jupiter.api.Assertions.assertTrue(contract.path("paths").has("/api/v1/questions"));
+        org.junit.jupiter.api.Assertions.assertTrue(contract.path("paths").has("/api/v1/auth/login"));
+        Path output = Path.of("target", "openapi.json");
+        Files.createDirectories(output.getParent());
+        mapper.writerWithDefaultPrettyPrinter().writeValue(output.toFile(), contract);
     }
 }

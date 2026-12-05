@@ -30,6 +30,19 @@ jobs:
           cd dist
           sha256sum app.jar > app.jar.sha256
           printf '%s\n' "$GITHUB_SHA" > COMMIT
+      - name: Prepare generated API contract
+        run: |
+          mkdir -p contract
+          cp target/openapi.json contract/openapi.json
+          printf '%s\n' "$GITHUB_SHA" > contract/COMMIT
+          cd contract
+          sha256sum openapi.json > openapi.json.sha256
+      - uses: actions/upload-artifact@v7
+        with:
+          name: teza-openapi-${{ github.sha }}
+          path: contract/
+          if-no-files-found: error
+          retention-days: 30
       - uses: actions/upload-artifact@v7
         with:
           name: teza-backend-${{ github.sha }}

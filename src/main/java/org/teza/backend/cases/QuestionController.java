@@ -1,6 +1,7 @@
 package org.teza.backend.cases;
 
 import jakarta.validation.Valid;
+import io.swagger.v3.oas.annotations.responses.ApiResponse;
 import jakarta.validation.constraints.Max;
 import jakarta.validation.constraints.Min;
 import java.net.URI;
@@ -26,6 +27,7 @@ class QuestionController {
     }
 
     @PostMapping
+    @ApiResponse(responseCode = "201", description = "Question created", useReturnTypeSchema = true)
     ResponseEntity<QuestionResponse> create(@Valid @RequestBody CreateQuestionRequest request, Principal editor) {
         QuestionResponse result = questions.create(request, editor.getName());
         return ResponseEntity.created(URI.create("/api/v1/questions/" + result.id())).body(result);

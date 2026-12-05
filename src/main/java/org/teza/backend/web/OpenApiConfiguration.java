@@ -3,6 +3,9 @@ package org.teza.backend.web;
 import io.swagger.v3.oas.models.Components;
 import io.swagger.v3.oas.models.OpenAPI;
 import io.swagger.v3.oas.models.PathItem;
+import io.swagger.v3.oas.models.Operation;
+import io.swagger.v3.oas.models.responses.ApiResponse;
+import io.swagger.v3.oas.models.responses.ApiResponses;
 import io.swagger.v3.oas.models.info.Info;
 import io.swagger.v3.oas.models.security.SecurityRequirement;
 import io.swagger.v3.oas.models.security.SecurityScheme;
@@ -26,10 +29,21 @@ class OpenApiConfiguration {
     OpenApiCustomizer csrfHeader() {
         var writes = Set.of(PathItem.HttpMethod.POST, PathItem.HttpMethod.PUT,
                 PathItem.HttpMethod.PATCH, PathItem.HttpMethod.DELETE);
-        return api -> api.getPaths().values().forEach(path -> path.readOperationsMap().forEach((method, operation) -> {
+        return api -> {
+            // These endpoints are implemented by Spring Security filters, not controllers.
+            api.getPaths().get("/api/v1/auth/login").getPost().setResponses(new ApiResponses()
+                    .addApiResponse("204", new ApiResponse().description("Authenticated (Accept: application/json)"))
+                    .addApiResponse("401", new ApiResponse().description("Invalid credentials"))
+                    .addApiResponse("403", new ApiResponse().description("Invalid CSRF token")));
+            api.getPaths().addPathItem("/api/v1/auth/logout", new PathItem().post(new Operation()
+                    .operationId("logout").addTagsItem("auth-controller")
+                    .responses(new ApiResponses().addApiResponse("204", new ApiResponse().description("Session revoked"))
+                            .addApiResponse("403", new ApiResponse().description("Invalid CSRF token")))));
+            api.getPaths().values().forEach(path -> path.readOperationsMap().forEach((method, operation) -> {
             if (writes.contains(method)) {
                 operation.addSecurityItem(new SecurityRequirement().addList("csrfToken"));
             }
-        }));
+            }));
+        };
     }
 }

@@ -123,6 +123,10 @@ class SecurityIntegrationTest {
         contract.remove("servers");
         org.junit.jupiter.api.Assertions.assertTrue(contract.path("paths").has("/api/v1/questions"));
         org.junit.jupiter.api.Assertions.assertTrue(contract.path("paths").has("/api/v1/auth/login"));
+        org.junit.jupiter.api.Assertions.assertTrue(contract.at("/paths/~1api~1v1~1auth~1logout/post/responses").has("204"));
+        org.junit.jupiter.api.Assertions.assertTrue(contract.at("/paths/~1api~1v1~1auth~1login/post/responses").has("204"));
+        org.junit.jupiter.api.Assertions.assertTrue(contract.at("/paths/~1api~1v1~1questions/post/responses").has("201"));
+        org.junit.jupiter.api.Assertions.assertTrue(contract.at("/paths/~1api~1v1~1auth~1csrf/get/parameters").isMissingNode());
         Path output = Path.of("target", "openapi.json");
         Files.createDirectories(output.getParent());
         mapper.writerWithDefaultPrettyPrinter().writeValue(output.toFile(), contract);

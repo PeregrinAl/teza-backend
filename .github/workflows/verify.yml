@@ -49,3 +49,16 @@ jobs:
           path: dist/
           if-no-files-found: error
           retention-days: 7
+      - name: Package verified container image
+        run: |
+          docker build -f deploy/container/Dockerfile -t teza-backend:${GITHUB_SHA} dist
+          mkdir image-bundle
+          docker save teza-backend:${GITHUB_SHA} | gzip > image-bundle/image.tar.gz
+          printf '%s\n' "$GITHUB_SHA" > image-bundle/COMMIT
+          cd image-bundle && sha256sum image.tar.gz > image.tar.gz.sha256
+      - uses: actions/upload-artifact@v7
+        with:
+          name: teza-backend-image-${{ github.sha }}
+          path: image-bundle/
+          if-no-files-found: error
+          retention-days: 7

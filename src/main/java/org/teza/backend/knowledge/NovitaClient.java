@@ -17,7 +17,7 @@ class NovitaClient implements AiProvider {
     private final String provider, base, model, embeddingModel, key;
     private final boolean allowPaid;
     private final int timeout, tokens;
-    private final HttpClient http = HttpClient.newBuilder().connectTimeout(Duration.ofSeconds(10)).build();
+    private final HttpClient http = HttpClient.newBuilder().version(HttpClient.Version.HTTP_1_1).connectTimeout(Duration.ofSeconds(10)).build();
     NovitaClient(ObjectMapper json, Validator validator,
             @Value("${teza.llm.provider}") String provider, @Value("${teza.llm.base-url}") String base,
             @Value("${teza.llm.model}") String model, @Value("${teza.llm.embedding-model}") String embeddingModel,
@@ -41,6 +41,7 @@ class NovitaClient implements AiProvider {
             String url = base + (base.endsWith("/v1") ? "" : "/v1") + endpoint;
             var request=HttpRequest.newBuilder(URI.create(url)).timeout(Duration.ofSeconds(timeout))
                     .header("Authorization", "Bearer " + key).header("Content-Type", "application/json")
+                    .header("Accept", "application/json").header("User-Agent", "teza-backend/0.1")
                     .POST(HttpRequest.BodyPublishers.ofString(json.writeValueAsString(body))).build();
             var response=http.send(request, HttpResponse.BodyHandlers.ofByteArray());
             if (response.statusCode()!=200)

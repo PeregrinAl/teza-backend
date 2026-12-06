@@ -1,6 +1,7 @@
 package org.teza.backend.knowledge;
 
 import io.swagger.v3.oas.annotations.security.SecurityRequirements;
+import io.swagger.v3.oas.annotations.responses.ApiResponse;
 import jakarta.validation.Valid;
 import java.security.Principal;
 import java.util.List;
@@ -16,6 +17,7 @@ class AiController {
     private final SimilarityService similarity;
     AiController(AiJobService jobs,SimilarityService similarity) { this.jobs=jobs;this.similarity=similarity; }
     @PostMapping("/maps/{mapId}/ai-jobs")
+    @ApiResponse(responseCode="202", description="Background job accepted", useReturnTypeSchema=true)
     ResponseEntity<AiDtos.Job> start(@PathVariable UUID mapId,@Valid @RequestBody AiDtos.Start input,Principal user) {
         return ResponseEntity.accepted().cacheControl(CacheControl.noStore()).body(jobs.start(mapId,user.getName(),input));
     }

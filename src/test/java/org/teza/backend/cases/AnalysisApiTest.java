@@ -85,7 +85,7 @@ class AnalysisApiTest {
     void privateCasesAreScopedToOwnerAndQuestion() throws Exception {
         String id = create().get("id").asText();
         mvc.perform(get(listPath()).with(user("other").roles("EDITOR")))
-                .andExpect(jsonPath("$.totalElements").value(0));
+                .andExpect(status().isNotFound());
         mvc.perform(get(listPath() + "/" + id).with(user("other").roles("EDITOR")))
                 .andExpect(status().isNotFound());
         mvc.perform(get("/api/v1/questions/" + UUID.randomUUID() + "/analyses/" + id))

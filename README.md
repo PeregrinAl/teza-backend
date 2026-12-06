@@ -1,13 +1,16 @@
 # teza-backend
 
 Backend публичной базы аргументов teza: Java 21, Spring Boot, PostgreSQL.
-Текущий API поддерживает вход редактора, создание, просмотр и изменение вопросов.
-У вопроса можно создать закрытый разбор: `POST /api/v1/questions/{id}/analyses`,
-получить список (без текста) и открыть свой разбор по его ID. Сохраняются
-название, подготовленный текст, тип материала и сведения о подготовке.
-Принятый текст версии 1 доступен 30 дней, затем очищается; граф и LLM пока
-не реализованы. Контракт и границы —
-[CASE-01](https://github.com/PeregrinAl/teza/blob/codex/sdd-onboarding/docs/specs/004-analysis-drafts.md).
+Публичный каталог и общая карта доступны без входа. Авторизованный пользователь
+создаёт личные карты, добавляет, изменяет и удаляет ручные доводы и направленные
+связи поддержки, возражения выводу и критики перехода. Карта закрыта по умолчанию;
+переключение public/private немедленно меняет публичную проекцию. Чужие карты
+изменять нельзя. Рабочие исходники никогда не входят в публичный ответ.
+
+Существующие вопросы и закрытые разборы с подготовленным текстом сохраняются.
+Рабочий текст версии 1 доступен 30 дней, затем очищается; карта и доводы
+сохраняются независимо от этого срока. LLM и семантическая близость не подключены.
+Сценарии и критерии — [KNOW-02](https://github.com/PeregrinAl/teza/blob/codex/sdd-onboarding/docs/specs/006-knowledge-slice.md).
 
 ## Удалённый запуск без Docker
 
@@ -102,8 +105,7 @@ docker compose up -d db
 
 ## API
 
-Базовый адрес — `http://localhost:8080`. Рабочие вопросы доступны редактору;
-публикация разборов появится в следующих версиях.
+Базовый адрес — `http://localhost:8080`. Личные вопросы и карты доступны владельцу; публичные проекции — всем.
 
 Для работы в браузере откройте `http://localhost:8080/login` и войдите
 с `EDITOR_USERNAME` и `EDITOR_PASSWORD` из `.env`. После входа откроется
@@ -117,6 +119,14 @@ Swagger UI. Выполните `GET /api/v1/auth/csrf`, скопируйте з�
 | `POST /api/v1/auth/login` | Войти: form-поля `username`, `password` и CSRF-заголовок. |
 | `GET /api/v1/auth/me` | Текущий редактор. |
 | `POST /api/v1/auth/logout` | Завершить сессию; нужен CSRF-токен. |
+| `GET /api/v1/knowledge/public/questions?q=&page=0` | Публичный каталог и поиск по названию; 20 на страницу. |
+| `GET /api/v1/knowledge/public/questions/{id}` | Общая карта только публичных вкладов. |
+| `GET/POST /api/v1/knowledge/maps` | Свои карты / создать private-карту; обязательный questionTitle, необязательный questionId. |
+| `GET /api/v1/knowledge/maps/{id}` | Открыть свою карту, включая прежний AnalysisCase. |
+| `PATCH /api/v1/knowledge/maps/{id}/visibility` | Видимость и version. |
+| `POST /api/v1/knowledge/maps/{id}/arguments` | Ручной довод: version, conclusion; premises/conditions могут быть пустыми. |
+| `PATCH/DELETE /api/v1/knowledge/maps/{id}/arguments/{argumentId}` | Изменить / удалить свой довод. |
+| `POST/DELETE /api/v1/knowledge/maps/{id}/relations[/{relationId}]` | Создать / удалить связь внутри своей карты. |
 | `GET /api/v1/questions?page=0&size=20` | Список вопросов. |
 | `POST /api/v1/questions` | Создать вопрос. |
 | `GET /api/v1/questions/{id}` | Получить вопрос. |
@@ -146,7 +156,9 @@ Swagger UI. Выполните `GET /api/v1/auth/csrf`, скопируйте з�
 }
 ```
 
-Конфликт изменений возвращает `409`. Документация после входа:
+Каждая команда карты передаёт её version (у DELETE — query-параметр).
+Конфликт изменений возвращает `409`. Связь принимает fromId/toId и тип
+supports/rebuts/undercuts; оба довода должны принадлежать этой карте. Документация после входа:
 `/swagger-ui/index.html`, схема — `/v3/api-docs`.
 
 ## Проверки

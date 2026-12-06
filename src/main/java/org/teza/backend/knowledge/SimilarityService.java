@@ -37,24 +37,13 @@ class SimilarityService {
                 String t=r.getString("conclusion")+"\n"+r.getString("premises")+"\n"+r.getString("conditions");
                 return new Pending(r.getObject("id",UUID.class),t,hash(t));
             }, ai.embeddingModel(),mapId,owner);
-        var vectors=pending.isEmpty()?List.<double[]>of():ai.embed(pending.stream().map(Pending::text).toList());
+        for (var p:pending) {
+            double[] vector=ai.embed(List.of(p.text())).getFirst();
+            tx.executeWithoutResult(status -> cache(mapId,owner,p,vector));
+        }
         tx.executeWithoutResult(status -> {
-            // All map commands use the same row lock, so edits cannot race validation/write.
             var locks=db.query("select id from analysis_cases where id=? and created_by=? for update", (r,n)->r.getObject(1),mapId,owner);
             if (locks.isEmpty()) return;
-            for (int i=0;i<pending.size();i++) {
-                var p=pending.get(i);
-                var current=db.query("select conclusion,premises,conditions from arguments where id=? and case_id=?",
-                        (r,n)->hash(r.getString(1)+"\n"+r.getString(2)+"\n"+r.getString(3)),p.id(),mapId);
-                if (current.isEmpty() || !current.getFirst().equals(p.hash())) continue;
-                try {
-                    db.update("""
-                        insert into argument_embeddings(argument_id,model,text_hash,vector) values(?,?,?,?::jsonb)
-                        on conflict(argument_id) do update set model=excluded.model,text_hash=excluded.text_hash,
-                        vector=excluded.vector,updated_at=now()
-                        """,p.id(),ai.embeddingModel(),p.hash(),json.writeValueAsString(vectors.get(i)));
-                } catch (com.fasterxml.jackson.core.JsonProcessingException e) { throw new IllegalStateException("Invalid vector"); }
-            }
             // Only recompute edges touching this map; all candidates are already cached public vectors.
             db.update("delete from argument_similarities where from_id in (select id from arguments where case_id=?) or to_id in (select id from arguments where case_id=?)",mapId,mapId);
             var corpus=db.query("""
@@ -73,6 +62,20 @@ class SimilarityService {
         });
         Long remaining=db.queryForObject("select count(*) from arguments a left join argument_embeddings e on e.argument_id=a.id and e.model=? where a.case_id=? and e.argument_id is null",Long.class,ai.embeddingModel(),mapId);
         return "Похожесть обновлена. Новых векторов: "+pending.size()+ (remaining!=null && remaining>0 ? ". Осталось: "+remaining+"; можно запустить ещё раз." : ".");
+    }
+    private void cache(UUID mapId,String owner,Pending p,double[] vector) {
+        var locks=db.query("select id from analysis_cases where id=? and created_by=? for update", (r,n)->r.getObject(1),mapId,owner);
+        if (locks.isEmpty()) throw new IllegalStateException("Map no longer available");
+        var current=db.query("select conclusion,premises,conditions from arguments where id=? and case_id=?",
+                (r,n)->hash(r.getString(1)+"\n"+r.getString(2)+"\n"+r.getString(3)),p.id(),mapId);
+        if (current.isEmpty() || !current.getFirst().equals(p.hash())) return;
+        try {
+            db.update("""
+                insert into argument_embeddings(argument_id,model,text_hash,vector) values(?,?,?,?::jsonb)
+                on conflict(argument_id) do update set model=excluded.model,text_hash=excluded.text_hash,
+                vector=excluded.vector,updated_at=now()
+                """,p.id(),ai.embeddingModel(),p.hash(),json.writeValueAsString(vector));
+        } catch (com.fasterxml.jackson.core.JsonProcessingException e) { throw new IllegalStateException("Invalid vector"); }
     }
     record Vector(UUID id, UUID map, double[] values, String hash) { }
     private void edge(Vector a, Vector b, double score) {

@@ -72,7 +72,7 @@ class AiIntegrationTest {
         assertThat(waitFor(jobs.start(m.id(),"editor",new AiDtos.Start(m.version(),"generate",null,null,null,null))).status()).isEqualTo("failed");
         assertThat(knowledge.map(m.id(),"editor")).isEqualTo(m);
         CountDownLatch entered=new CountDownLatch(1),release=new CountDownLatch(1);
-        when(ai.propose(any(),isNull())).thenAnswer(call->{entered.countDown();release.await(5,TimeUnit.SECONDS);return proposal();});
+        doAnswer(call->{entered.countDown();release.await(5,TimeUnit.SECONDS);return proposal();}).when(ai).propose(any(),isNull());
         var job=jobs.start(m.id(),"editor",new AiDtos.Start(m.version(),"generate",null,null,null,null));
         assertThat(entered.await(5,TimeUnit.SECONDS)).isTrue();
         var changed=manual(m);release.countDown();assertThat(waitFor(job).status()).isEqualTo("failed");

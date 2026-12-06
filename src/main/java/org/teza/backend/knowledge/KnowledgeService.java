@@ -92,6 +92,20 @@ class KnowledgeService {
             """, id, questionId, input.questionTitle().strip(), owner);
         return map(id, owner);
     }
+    @Transactional(isolation = Isolation.READ_COMMITTED)
+    MapView applyProposal(UUID id, String owner, long version, AiDtos.Proposal proposal, boolean extracted) {
+        lock(id, owner, version);
+        var ids = proposal.arguments().stream().map(a -> UUID.randomUUID()).toList();
+        for (int i=0; i<ids.size(); i++) {
+            var a=proposal.arguments().get(i);
+            db.update("insert into arguments(id,case_id,conclusion,premises,conditions,origin,extraction_method) values(?,?,?,?,?,?,?)",
+                    ids.get(i), id, a.conclusion().strip(), a.premises(), a.conditions(), extracted ? "social" : "ai", "ai");
+        }
+        for (var r:proposal.relations())
+            db.update("insert into argument_relations(id,case_id,from_id,to_id,relation_type) values(?,?,?,?,?) on conflict do nothing",
+                    UUID.randomUUID(), id, ids.get(r.from()), ids.get(r.to()), r.type());
+        return finish(id, owner);
+    }
     // Serialize commands per map. Check ownership before revealing its version.
     private void lock(UUID id, String owner, long version) {
         var versions = db.query("select version from analysis_cases where id=? and created_by=? for update",

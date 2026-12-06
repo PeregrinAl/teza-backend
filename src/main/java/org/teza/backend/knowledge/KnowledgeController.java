@@ -17,7 +17,12 @@ import org.springframework.web.bind.annotation.*;
 @RequestMapping("/api/v1/knowledge")
 class KnowledgeController {
     private final KnowledgeService service;
-    KnowledgeController(KnowledgeService service) { this.service = service; }
+    private final AiJobService jobs;
+    KnowledgeController(KnowledgeService service, AiJobService jobs) { this.service = service; this.jobs = jobs; }
+    private MapView changed(MapView map, Principal user) {
+        jobs.autoUpdate(map, user.getName());
+        return map;
+    }
     @GetMapping("/public/questions") @SecurityRequirements
     ResponseEntity<List<CatalogItem>> catalog(@RequestParam(defaultValue = "") @Size(max = 300) String q,
             @RequestParam(defaultValue = "0") @Min(0) int page) {
@@ -39,21 +44,21 @@ class KnowledgeController {
     }
     @PatchMapping("/maps/{id}/visibility")
     MapView visibility(@PathVariable UUID id, @Valid @RequestBody VisibilityChange input, Principal user) {
-        return service.visibility(id, user.getName(), input);
+        return changed(service.visibility(id, user.getName(), input), user);
     }
     @PostMapping("/maps/{id}/arguments")
     MapView addArgument(@PathVariable UUID id, @Valid @RequestBody ArgumentChange input, Principal user) {
-        return service.saveArgument(id, user.getName(), null, input);
+        return changed(service.saveArgument(id, user.getName(), null, input), user);
     }
     @PatchMapping("/maps/{id}/arguments/{argumentId}")
     MapView editArgument(@PathVariable UUID id, @PathVariable UUID argumentId,
             @Valid @RequestBody ArgumentChange input, Principal user) {
-        return service.saveArgument(id, user.getName(), argumentId, input);
+        return changed(service.saveArgument(id, user.getName(), argumentId, input), user);
     }
     @DeleteMapping("/maps/{id}/arguments/{argumentId}")
     MapView deleteArgument(@PathVariable UUID id, @PathVariable UUID argumentId,
             @RequestParam @Min(0) long version, Principal user) {
-        return service.deleteArgument(id, user.getName(), argumentId, version);
+        return changed(service.deleteArgument(id, user.getName(), argumentId, version), user);
     }
     @PostMapping("/maps/{id}/relations")
     MapView addRelation(@PathVariable UUID id, @Valid @RequestBody RelationChange input, Principal user) {

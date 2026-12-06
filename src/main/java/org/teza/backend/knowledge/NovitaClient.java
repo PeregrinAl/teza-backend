@@ -42,14 +42,12 @@ class NovitaClient implements AiProvider {
             var request=HttpRequest.newBuilder(URI.create(url)).timeout(Duration.ofSeconds(timeout))
                     .header("Authorization", "Bearer " + key).header("Content-Type", "application/json")
                     .POST(HttpRequest.BodyPublishers.ofString(json.writeValueAsString(body))).build();
-            var response=http.send(request, HttpResponse.BodyHandlers.ofInputStream());
-            try (var input=response.body()) {
-                if (response.statusCode()!=200)
-                    throw new IllegalStateException("Novita: HTTP " + response.statusCode() + ". Проверьте доступ к настроенной модели и баланс.");
-                byte[] bytes=input.readNBytes(2_000_001);
-                if (bytes.length>2_000_000) throw new IllegalStateException("Ответ Novita слишком большой.");
-                return json.readTree(bytes);
-            }
+            var response=http.send(request, HttpResponse.BodyHandlers.ofByteArray());
+            if (response.statusCode()!=200)
+                throw new IllegalStateException("Novita: HTTP " + response.statusCode() + ". Проверьте доступ к настроенной модели и баланс.");
+            byte[] bytes=response.body();
+            if (bytes.length>2_000_000) throw new IllegalStateException("Ответ Novita слишком большой.");
+            return json.readTree(bytes);
         } catch (HttpTimeoutException e) {
             throw new IllegalStateException("Novita: время ожидания истекло. Автоматического повтора нет.");
         } catch (InterruptedException e) {

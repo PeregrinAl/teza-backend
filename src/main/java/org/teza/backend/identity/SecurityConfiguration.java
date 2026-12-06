@@ -45,6 +45,7 @@ class SecurityConfiguration {
         return http
                 .authorizeHttpRequests(auth -> auth
                         .requestMatchers("/actuator/health", "/actuator/health/**", "/api/v1/auth/csrf", "/login", "/error").permitAll()
+                        .requestMatchers(org.springframework.http.HttpMethod.GET, "/api/v1/knowledge/public/**").permitAll()
                         .anyRequest().hasRole("EDITOR"))
                 .csrf(Customizer.withDefaults())
                 .formLogin(form -> form

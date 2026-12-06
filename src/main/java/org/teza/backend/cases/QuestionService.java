@@ -23,23 +23,23 @@ class QuestionService {
                 new Question(request.title(), request.description(), request.type(), editor)).response();
     }
 
-    QuestionPageResponse list(int page, int size) {
-        var result = questions.findAll(PageRequest.of(page, size,
+    QuestionPageResponse list(int page, int size, String editor) {
+        var result = questions.findByCreatedBy(editor, PageRequest.of(page, size,
                 Sort.by(Sort.Order.desc("createdAt"), Sort.Order.desc("id"))));
         return new QuestionPageResponse(result.map(Question::response).getContent(), page, size,
                 result.getTotalElements(), result.getTotalPages());
     }
 
-    QuestionResponse get(UUID id) {
-        return find(id).response();
+    QuestionResponse get(UUID id, String editor) {
+        return find(id, editor).response();
     }
 
     @Transactional
-    QuestionResponse update(UUID id, UpdateQuestionRequest request) {
+    QuestionResponse update(UUID id, UpdateQuestionRequest request, String editor) {
         if (request.title() == null && request.description() == null && request.type() == null) {
             throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "At least one field must be supplied");
         }
-        Question question = find(id);
+        Question question = find(id, editor);
         if (question.version() != request.version()) {
             throw new ResponseStatusException(HttpStatus.CONFLICT, "Question has changed; reload before editing");
         }
@@ -48,8 +48,8 @@ class QuestionService {
         return question.response();
     }
 
-    private Question find(UUID id) {
-        return questions.findById(id)
+    private Question find(UUID id, String editor) {
+        return questions.findByIdAndCreatedBy(id, editor)
                 .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "Question not found"));
     }
 }

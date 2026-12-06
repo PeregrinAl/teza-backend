@@ -36,17 +36,17 @@ class QuestionController {
     @GetMapping
     QuestionPageResponse list(
             @RequestParam(defaultValue = "0") @Min(0) int page,
-            @RequestParam(defaultValue = "20") @Min(1) @Max(100) int size) {
-        return questions.list(page, size);
+            @RequestParam(defaultValue = "20") @Min(1) @Max(100) int size, Principal editor) {
+        return questions.list(page, size, editor.getName());
     }
 
     @GetMapping("/{id}")
-    QuestionResponse get(@PathVariable UUID id) {
-        return questions.get(id);
+    QuestionResponse get(@PathVariable UUID id, Principal editor) {
+        return questions.get(id, editor.getName());
     }
 
     @PatchMapping("/{id}")
-    QuestionResponse update(@PathVariable UUID id, @Valid @RequestBody UpdateQuestionRequest request) {
-        return questions.update(id, request);
+    QuestionResponse update(@PathVariable UUID id, @Valid @RequestBody UpdateQuestionRequest request, Principal editor) {
+        return questions.update(id, request, editor.getName());
     }
 }

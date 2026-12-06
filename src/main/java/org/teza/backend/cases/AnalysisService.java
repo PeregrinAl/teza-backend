@@ -23,12 +23,12 @@ class AnalysisService {
 
     @Transactional
     AnalysisResponse create(UUID questionId, CreateAnalysisRequest request, String editor) {
-        requireQuestion(questionId);
+        requireQuestion(questionId, editor);
         return analyses.saveAndFlush(new AnalysisCase(questionId, request, editor)).response(Instant.now());
     }
 
     AnalysisPageResponse list(UUID questionId, String editor, int page, int size) {
-        requireQuestion(questionId);
+        requireQuestion(questionId, editor);
         var result = analyses.findByQuestionIdAndCreatedBy(questionId, editor,
                 PageRequest.of(page, size, Sort.by(Sort.Order.desc("createdAt"), Sort.Order.desc("id"))));
         return new AnalysisPageResponse(result.map(AnalysisCase::summary).getContent(), page, size,
@@ -45,7 +45,7 @@ class AnalysisService {
     @Transactional
     public void purgeExpiredText() { analyses.purgeExpiredText(Instant.now()); }
 
-    private void requireQuestion(UUID id) {
-        if (!questions.existsById(id)) throw new ResponseStatusException(HttpStatus.NOT_FOUND, "Question not found");
+    private void requireQuestion(UUID id, String editor) {
+        if (!questions.existsByIdAndCreatedBy(id, editor)) throw new ResponseStatusException(HttpStatus.NOT_FOUND, "Question not found");
     }
 }

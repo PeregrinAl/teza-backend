@@ -19,13 +19,13 @@ class AnalysisCase {
     @Column(nullable = false, length = 20, updatable = false) private String status;
     @Column(name = "created_by", nullable = false, updatable = false) private String createdBy;
     @Column(name = "created_at", nullable = false, updatable = false) private Instant createdAt;
-    @Column(name = "source_id", nullable = false, updatable = false) private UUID sourceId;
+    @Column(name = "source_id", updatable = false) private UUID sourceId;
     @Enumerated(EnumType.STRING)
-    @Column(name = "source_type", nullable = false, length = 20, updatable = false) private SourceType sourceType;
+    @Column(name = "source_type", length = 20, updatable = false) private SourceType sourceType;
     @Column(name = "source_text", columnDefinition = "text", updatable = false) private String sourceText;
-    @Column(name = "preparation_note", nullable = false, length = 1000, updatable = false) private String preparationNote;
-    @Column(name = "source_version", nullable = false, updatable = false) private int sourceVersion;
-    @Column(name = "source_expires_at", nullable = false, updatable = false) private Instant sourceExpiresAt;
+    @Column(name = "preparation_note", length = 1000, updatable = false) private String preparationNote;
+    @Column(name = "source_version", updatable = false) private Integer sourceVersion;
+    @Column(name = "source_expires_at", updatable = false) private Instant sourceExpiresAt;
 
     protected AnalysisCase() { }
 
@@ -49,6 +49,7 @@ class AnalysisCase {
     }
 
     AnalysisResponse response(Instant now) {
+        if (sourceId == null) return new AnalysisResponse(id, questionId, title, status, createdBy, createdAt, null);
         boolean expired = !now.isBefore(sourceExpiresAt);
         return new AnalysisResponse(id, questionId, title, status, createdBy, createdAt,
                 new AnalysisResponse.SourceDocumentResponse(sourceId, sourceType, sourceVersion,
